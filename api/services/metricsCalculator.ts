@@ -34,23 +34,36 @@ export function calculateLogMetrics(logId: number): LogMetrics | null {
   }
 
   const destRows = db
-    .prepare('SELECT type, weight FROM destinations WHERE log_id = ? ORDER BY weight DESC')
+    .prepare('SELECT type, weight FROM destinations WHERE log_id = ?')
     .all(logId) as { type: string; weight: number }[]
 
   const grossWeight = logRow.gross_weight
+
+  const mergedByType: Record<string, number> = {}
+  for (const row of destRows) {
+    mergedByType[row.type] = (mergedByType[row.type] || 0) + row.weight
+  }
+
   let totalAllocated = 0
   let wasteWeight = 0
-
-  const destinations: DestinationRatio[] = destRows.map((row) => {
-    totalAllocated += row.weight
-    if (row.type === 'waste') {
-      wasteWeight = row.weight
+  for (const type in mergedByType) {
+    totalAllocated += mergedByType[type]
+    if (type === 'waste') {
+      wasteWeight += mergedByType[type]
     }
-    const percentage = grossWeight > 0 ? (row.weight / grossWeight) * 100 : 0
+  }
+
+  const sortedTypes = Object.keys(mergedByType).sort(
+    (a, b) => mergedByType[b] - mergedByType[a],
+  )
+
+  const destinations: DestinationRatio[] = sortedTypes.map((type) => {
+    const weight = mergedByType[type]
+    const percentage = grossWeight > 0 ? (weight / grossWeight) * 100 : 0
     return {
-      type: row.type,
-      label: DESTINATION_LABELS[row.type] || row.type,
-      weight: row.weight,
+      type,
+      label: DESTINATION_LABELS[type] || type,
+      weight,
       percentage: Math.round(percentage * 10) / 10,
     }
   })

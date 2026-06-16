@@ -28,3 +28,9 @@ dist-ssr
 *.sln
 *.sw?
 .vite
+
+# SQLite database
+data/
+*.db
+*.db-shm
+*.db-wal

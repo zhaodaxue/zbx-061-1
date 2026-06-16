@@ -1,33 +1,26 @@
-/**
- * This is a user authentication API route demo.
- * Handle user registration, login, token management, etc.
- */
 import { Router, type Request, type Response } from 'express'
 
 const router = Router()
 
-/**
- * User Login
- * POST /api/auth/register
- */
-router.post('/register', async (req: Request, res: Response): Promise<void> => {
-  // TODO: Implement register logic
+router.post('/register', (req: Request, res: Response): void => {
+  res.status(501).json({
+    success: false,
+    error: '注册功能尚未实现',
+  })
 })
 
-/**
- * User Login
- * POST /api/auth/login
- */
-router.post('/login', async (req: Request, res: Response): Promise<void> => {
-  // TODO: Implement login logic
+router.post('/login', (req: Request, res: Response): void => {
+  res.status(501).json({
+    success: false,
+    error: '登录功能尚未实现',
+  })
 })
 
-/**
- * User Logout
- * POST /api/auth/logout
- */
-router.post('/logout', async (req: Request, res: Response): Promise<void> => {
-  // TODO: Implement logout logic
+router.post('/logout', (req: Request, res: Response): void => {
+  res.status(501).json({
+    success: false,
+    error: '登出功能尚未实现',
+  })
 })
 
 export default router

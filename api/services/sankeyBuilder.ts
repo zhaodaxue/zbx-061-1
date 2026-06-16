@@ -32,29 +32,42 @@ export function buildSankeyData(logId: number): SankeyData | null {
   }
 
   const destRows = db
-    .prepare('SELECT type, weight FROM destinations WHERE log_id = ? ORDER BY weight DESC')
+    .prepare('SELECT type, weight FROM destinations WHERE log_id = ?')
     .all(logId) as { type: string; weight: number }[]
+
+  const mergedByType: Record<string, number> = {}
+  for (const row of destRows) {
+    mergedByType[row.type] = (mergedByType[row.type] || 0) + row.weight
+  }
+
+  let totalAllocated = 0
+  for (const type in mergedByType) {
+    totalAllocated += mergedByType[type]
+  }
+
+  const remaining = logRow.gross_weight - totalAllocated
+  if (remaining > 0.001) {
+    mergedByType['__unallocated__'] = remaining
+  }
 
   const sourceName = `原木-${logRow.log_number}`
   const nodes: SankeyNode[] = [{ name: sourceName }]
   const links: SankeyLink[] = []
 
-  for (const row of destRows) {
-    const label = DESTINATION_LABELS[row.type] || row.type
+  const sortedTypes = Object.keys(mergedByType).sort(
+    (a, b) => mergedByType[b] - mergedByType[a],
+  )
+
+  for (const type of sortedTypes) {
+    const label =
+      type === '__unallocated__'
+        ? '未分配'
+        : DESTINATION_LABELS[type] || type
     nodes.push({ name: label })
     links.push({
       source: sourceName,
       target: label,
-      value: row.weight,
-    })
-  }
-
-  if (destRows.length === 0) {
-    nodes.push({ name: '未分配' })
-    links.push({
-      source: sourceName,
-      target: '未分配',
-      value: logRow.gross_weight,
+      value: mergedByType[type],
     })
   }
 
