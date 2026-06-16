@@ -34,3 +34,8 @@ data/
 *.db
 *.db-shm
 *.db-wal
+
+# Test output
+test-output.txt
+test-report.json
+coverage/
