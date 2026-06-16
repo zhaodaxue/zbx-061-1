@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react'
-import { Plus, Trash2, Save, AlertTriangle, CheckCircle } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Plus, Trash2, Save, AlertTriangle, CheckCircle, GitCompare, Info } from 'lucide-react'
 import { timberApi, DEST_TYPES, type Log, type Destination, type ValidationResult } from '@/api/timber'
 
 export default function EntryPage() {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [logs, setLogs] = useState<Log[]>([])
   const [selectedLogId, setSelectedLogId] = useState<number | null>(null)
   const [destinations, setDestinations] = useState<Destination[]>([])
@@ -17,6 +20,11 @@ export default function EntryPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [compareTip, setCompareTip] = useState('')
+
+  const firstCompareId = searchParams.get('compare1')
+    ? Number(searchParams.get('compare1'))
+    : null
 
   useEffect(() => {
     loadLogs()
@@ -137,7 +145,41 @@ export default function EntryPage() {
     }
   }
 
+  function handleAddToCompare() {
+    if (selectedLogId === null) return
+    setError('')
+    setSuccess('')
+    setCompareTip('')
+
+    if (firstCompareId === null) {
+      const params = new URLSearchParams()
+      params.set('compare1', String(selectedLogId))
+      navigate({ pathname: '/', search: params.toString() }, { replace: true })
+      setCompareTip(`已选第一根：${selectedLog?.log_number}，再选一根加入对比`)
+      setTimeout(() => setCompareTip(''), 5000)
+    } else {
+      if (firstCompareId === selectedLogId) {
+        setError('不能选择同一根原木进行对比')
+        return
+      }
+      const log = logs.find((l) => l.id === firstCompareId)
+      if (!log) {
+        const params = new URLSearchParams()
+        params.set('compare1', String(selectedLogId))
+        navigate({ pathname: '/', search: params.toString() }, { replace: true })
+        setCompareTip('第一根已被删除，已将当前原木设为第一根')
+        setTimeout(() => setCompareTip(''), 5000)
+        return
+      }
+      const params = new URLSearchParams()
+      params.set('log1', String(firstCompareId))
+      params.set('log2', String(selectedLogId))
+      navigate({ pathname: '/review', search: params.toString() })
+    }
+  }
+
   const selectedLog = logs.find((l) => l.id === selectedLogId)
+  const firstCompareLog = logs.find((l) => l.id === firstCompareId)
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 to-orange-50">
@@ -159,6 +201,18 @@ export default function EntryPage() {
           <div className="mb-4 p-3 bg-green-100 border border-green-300 text-green-800 rounded-lg flex items-center gap-2">
             <CheckCircle className="w-5 h-5" />
             {success}
+          </div>
+        )}
+        {compareTip && (
+          <div className="mb-4 p-3 bg-blue-100 border border-blue-300 text-blue-800 rounded-lg flex items-center gap-2">
+            <Info className="w-5 h-5" />
+            {compareTip}
+          </div>
+        )}
+        {firstCompareLog && !compareTip && (
+          <div className="mb-4 p-3 bg-indigo-100 border border-indigo-300 text-indigo-800 rounded-lg flex items-center gap-2">
+            <GitCompare className="w-5 h-5" />
+            对比模式：第一根已选 <strong>{firstCompareLog.log_number}</strong>，请选择另一根原木后点击「加入对比」
           </div>
         )}
 
@@ -252,13 +306,22 @@ export default function EntryPage() {
                       毛重: {selectedLog.gross_weight.toFixed(2)} kg
                     </p>
                   </div>
-                  <button
-                    onClick={handleDeleteLog}
-                    className="text-red-600 hover:text-red-800 text-sm flex items-center gap-1"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    删除原木
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={handleAddToCompare}
+                      className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm rounded-lg transition-colors flex items-center gap-1"
+                    >
+                      <GitCompare className="w-4 h-4" />
+                      {firstCompareId === null ? '加入对比' : '作为第二根对比'}
+                    </button>
+                    <button
+                      onClick={handleDeleteLog}
+                      className="text-red-600 hover:text-red-800 text-sm flex items-center gap-1"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      删除原木
+                    </button>
+                  </div>
                 </div>
 
                 {/* 重量校验条 */}
